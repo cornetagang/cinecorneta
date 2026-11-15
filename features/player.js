@@ -974,7 +974,6 @@ class CinePlayer {
           // Antes se forzaban los valores por defecto aquí; ahora se usan las prefs guardadas
           reapplySubtitlePrefs(art);
         });
-        });
       } else {
         // 🔴 RUTA AVANZADA (ASS): montar artplayer-plugin-ass tras inicializar
         art.on("ready", () => this._mountAssPlugin(safeSubUrl));
