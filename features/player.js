@@ -243,6 +243,93 @@ let _presenceListener = null;
 let _lastPresenceData = {};
 let _activePresenceSeriesId = null;
 
+// ─── Preferencias de subtítulos SRT (persisten entre capítulos) ──────────
+// Artplayer REINICIA el estilo del subtítulo cada vez que se cambia
+// art.subtitle.url (vuelve al style del config: 20px, blanco, sin fondo).
+// Los paneles (CC desktop / drawer móvil / click derecho) sí guardan en
+// localStorage "ccPrefs", pero nadie volvía a aplicarlas al cambiar de
+// episodio: el panel mostraba lo guardado y el sub se veía por defecto.
+// Estas funciones centralizan la lectura y la aplicación.
+const CC_PREFS_KEY = "ccPrefs";
+const CC_VALID_COLORS = [
+  "#ffffff", "#000000", "#ff0000", "#00cc00",
+  "#0088ff", "#ffff00", "#ff00ff", "#00e5ff",
+];
+
+function getSavedSubtitlePrefs() {
+  try {
+    return JSON.parse(localStorage.getItem(CC_PREFS_KEY) || "{}") || {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function saveSubtitlePrefs(patch) {
+  const p = Object.assign(getSavedSubtitlePrefs(), patch);
+  try {
+    localStorage.setItem(CC_PREFS_KEY, JSON.stringify(p));
+  } catch (_) {}
+  return p;
+}
+
+// Aplica las prefs guardadas al subtítulo SRT actual (misma lógica que los
+// paneles: desktop usa size/color/bg/bottom, móvil usa size/color/bg/outline/pos).
+function applySavedSubtitlePrefs(art) {
+  if (!art || !art.subtitle) return;
+  try {
+    const p = getSavedSubtitlePrefs();
+    const size = parseInt(p.size ?? 20);
+
+    if (window.innerWidth <= 768) {
+      // ── Móvil (mismo criterio que el drawer de CC) ──
+      const color = p.color || "#ffffff";
+      const bg = p.bg || "none";
+      const outline = p.outline !== false;
+      const bgColor =
+        bg === "none" ? "transparent" : bg === "semi" ? "rgba(0,0,0,0.5)" : bg;
+      const isTrans = bgColor === "transparent";
+      art.subtitle.style({
+        color,
+        fontSize: `${size}px`,
+        backgroundColor: bgColor,
+        padding: isTrans ? "0px" : "4px 12px",
+        borderRadius: isTrans ? "0px" : "6px",
+        textShadow: outline
+          ? "1px 1px 3px rgba(0,0,0,0.9), -1px -1px 3px rgba(0,0,0,0.9)"
+          : "none",
+      });
+      const posEl =
+        document.getElementById("sp-subtitle-track") || art.template.$subtitle;
+      if (posEl) {
+        const pos = parseFloat(p.pos ?? 85);
+        posEl.style.bottom = pos === 85 ? "" : `${100 - pos}%`;
+      }
+    } else {
+      // ── Desktop (mismo criterio que el panel CC) ──
+      const color = CC_VALID_COLORS.includes(p.color) ? p.color : "#ffffff";
+      const bg = p.bg ?? "transparent";
+      const isTrans = bg === "transparent";
+      art.subtitle.style({
+        fontSize: `${size}px`,
+        color,
+        backgroundColor: bg,
+        bottom: `${parseInt(p.bottom ?? 5)}%`,
+        padding: isTrans ? "0" : "3px 14px",
+        borderRadius: isTrans ? "0" : "5px",
+        textShadow: isTrans ? "0 1px 4px rgba(0,0,0,0.95)" : "none",
+      });
+    }
+  } catch (_) {}
+}
+
+// Aplica ahora y otra vez poco después: art.subtitle.url = ... es asíncrono
+// (descarga + parseo) y al terminar Artplayer vuelve a pisar el estilo.
+function reapplySubtitlePrefs(art) {
+  applySavedSubtitlePrefs(art);
+  setTimeout(() => applySavedSubtitlePrefs(art), 250);
+  setTimeout(() => applySavedSubtitlePrefs(art), 1000);
+}
+
 // ─── Utilidad: descarga el sub, auto-detecta encoding y recodifica a UTF-8 ───
 // Devuelve un blob:// URL listo para pasarle a Artplayer.
 // Si el fetch falla, devuelve la URL original como fallback silencioso.
@@ -746,6 +833,8 @@ class CinePlayer {
       return;
     }
 
+    // Prefs guardadas del usuario (para que el menú click-derecho arranque con lo elegido)
+    const _savedSubPrefs = getSavedSubtitlePrefs();
     const artConfig = {
       container: this.container,
       url: videoUrl,
@@ -802,45 +891,51 @@ class CinePlayer {
               {
                 width: 260,
                 html: "Tamaño Subtítulos",
-                tooltip: "100%",
+                tooltip: `${parseInt(_savedSubPrefs.size ?? 20)}px`,
                 name: "subtitleSize",
                 icon: '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>',
                 selector: [
-                  { url: "14px", html: "50% (Muy Pequeño)" },
-                  { url: "16px", html: "75% (Pequeño)" },
-                  { url: "20px", html: "100% (Normal)", default: true },
-                  { url: "26px", html: "150% (Grande)" },
-                  { url: "32px", html: "200% (Extra Grande)" },
+                  { url: "14px", html: "50% (Muy Pequeño)", default: parseInt(_savedSubPrefs.size ?? 20) === 14 },
+                  { url: "16px", html: "75% (Pequeño)", default: parseInt(_savedSubPrefs.size ?? 20) === 16 },
+                  { url: "20px", html: "100% (Normal)", default: parseInt(_savedSubPrefs.size ?? 20) === 20 },
+                  { url: "26px", html: "150% (Grande)", default: parseInt(_savedSubPrefs.size ?? 20) === 26 },
+                  { url: "32px", html: "200% (Extra Grande)", default: parseInt(_savedSubPrefs.size ?? 20) === 32 },
                 ],
                 onSelect: function (item) {
-                  this.subtitle.style({ fontSize: item.url });
+                  saveSubtitlePrefs({ size: parseInt(item.url) });
+                  applySavedSubtitlePrefs(this);
                   return item.html;
                 },
               },
               {
                 width: 260,
                 html: "Fondo de Subtítulos",
-                tooltip: "Transparente",
+                tooltip:
+                  { transparent: "Transparente", "rgba(0,0,0,0.55)": "Semi-oscuro", "rgba(0,0,0,0.90)": "Oscuro (Estilo YouTube)" }[
+                    _savedSubPrefs.bg ?? "transparent"
+                  ] || "Transparente",
                 name: "subtitleBg",
                 icon: '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>',
                 selector: [
-                  { url: "transparent", html: "Transparente", default: true },
-                  { url: "rgba(0, 0, 0, 0.5)", html: "Semi-oscuro" },
                   {
-                    url: "rgba(0, 0, 0, 0.85)",
+                    url: "transparent",
+                    html: "Transparente",
+                    default: (_savedSubPrefs.bg ?? "transparent") === "transparent",
+                  },
+                  {
+                    url: "rgba(0,0,0,0.55)",
+                    html: "Semi-oscuro",
+                    default: _savedSubPrefs.bg === "rgba(0,0,0,0.55)",
+                  },
+                  {
+                    url: "rgba(0,0,0,0.90)",
                     html: "Oscuro (Estilo YouTube)",
+                    default: _savedSubPrefs.bg === "rgba(0,0,0,0.90)",
                   },
                 ],
                 onSelect: function (item) {
-                  const isTransparent = item.url === "transparent";
-                  this.subtitle.style({
-                    backgroundColor: item.url,
-                    padding: isTransparent ? "0px" : "4px 12px",
-                    borderRadius: isTransparent ? "0px" : "6px",
-                    textShadow: isTransparent
-                      ? "1px 1px 3px rgba(0,0,0,0.9)"
-                      : "none",
-                  });
+                  saveSubtitlePrefs({ bg: item.url });
+                  applySavedSubtitlePrefs(this);
                   return item.html;
                 },
               },
@@ -865,20 +960,20 @@ class CinePlayer {
     // 🎚️ Barra de tiempo propia (solo PC con mouse; ver installCustomProgressBar)
     art.on("ready", () => installCustomProgressBar(art));
 
+    // 🔁 Artplayer reinicia el estilo del sub SRT en cada (re)carga: reaplicar
+    // siempre las prefs del usuario (ccPrefs) para que sobrevivan al cambio de capítulo.
+    art.on("subtitleLoad", () => applySavedSubtitlePrefs(art));
+    art.on("subtitleSwitch", () => applySavedSubtitlePrefs(art));
+
     // ─── Montar subtítulos según tipo ────────────────────────
     if (safeSubUrl) {
       if (resolvedSubType === "srt") {
         // 🟢 RUTA LIVIANA: motor nativo ya configurado en artConfig.subtitle
         art.on("ready", () => {
           art.subtitle.show = true;
-          art.subtitle.style({
-            color: "#ffffff",
-            fontSize: "20px", // ← Asegúrate de que esto sea 20px
-            textShadow: "1px 1px 3px rgba(0,0,0,0.9)",
-            backgroundColor: "transparent",
-            padding: "0px",
-            borderRadius: "0px",
-          });
+          // Antes se forzaban los valores por defecto aquí; ahora se usan las prefs guardadas
+          reapplySubtitlePrefs(art);
+        });
         });
       } else {
         // 🔴 RUTA AVANZADA (ASS): montar artplayer-plugin-ass tras inicializar
@@ -1313,6 +1408,7 @@ if (grayscale) {
               cineInst?._clearAssPlugin?.();
               art.subtitle.url = newSubUrl;
               art.subtitle.show = true;
+              reapplySubtitlePrefs(art); // 🔁 restaurar prefs del usuario
             } else if (newSubUrl && subType === "ass") {
               cineInst?._remountAssPlugin?.(newSubUrl);
             } else {
@@ -1507,6 +1603,7 @@ if (grayscale) {
               cineInst?._clearAssPlugin?.();
               art.subtitle.url = newSubUrl;
               art.subtitle.show = true;
+              reapplySubtitlePrefs(art); // 🔁 restaurar prefs del usuario
             } else if (newSubUrl && subType === "ass") {
               cineInst?._remountAssPlugin?.(newSubUrl);
             } else {
@@ -2000,6 +2097,7 @@ if (grayscale) {
               cineInstSel?._clearAssPlugin?.();
               art.subtitle.url = newSubUrl;
               art.subtitle.show = true;
+              reapplySubtitlePrefs(art); // 🔁 restaurar prefs del usuario
             } else if (newSubUrl && subType === "ass") {
               cineInstSel?._remountAssPlugin?.(newSubUrl);
             } else {
@@ -3467,6 +3565,7 @@ if (grayscale) {
                 cineInstDrawer?._clearAssPlugin?.();
                 art.subtitle.url = newSubUrl;
                 art.subtitle.show = true;
+                reapplySubtitlePrefs(art); // 🔁 restaurar prefs del usuario
               } else if (newSubUrl && epSubType === "ass") {
                 cineInstDrawer?._remountAssPlugin?.(newSubUrl);
               } else {
