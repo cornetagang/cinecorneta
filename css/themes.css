@@ -5,7 +5,7 @@
      1. COMÚN        capa de efectos y reglas compartidas
      2. HALLOWEEN    html.tema-halloween
      3. MODO LIVIANO html.modo-liviano (equipos débiles)
-     4. NAVIDAD      html.tema-navidad (vacío, pendiente)
+     4. NAVIDAD      html.tema-navidad (verde, rojo y nieve)
 
    Reglas de uso
    - La clase del tema va en <html> (la pone el script del <head>
@@ -440,8 +440,527 @@ html.tema-fx-off .theme-cameo-layer { display: none; }
 
 
 /* =============================================================
-   4. NAVIDAD  (pendiente)
-   -------------------------------------------------------------
-   Aún sin paleta ni efectos. Cuando se retome:
-   :root.tema-navidad { --accent-color: ...; --accent-rgb: ...; --accent-dark: ...; }
+   4. NAVIDAD
    ============================================================= */
+
+:root.tema-navidad {
+  /* Acento: el #8b181d de la paleta subido de brillo para que se lea sobre
+     fondo oscuro (y sobre el verde de la barra lateral). accent-dark es el
+     rojo original de la paleta. */
+  --accent-color: #d92f37;
+  --accent-rgb: 217, 47, 55;
+  --accent-dark: #8b181d;
+
+  /* Fondos: el verde #1d351d muy oscurecido (originales: #05070a / #18191a) */
+  --bg-dark: #0a130a;
+  --panel-dark: #132013;
+
+  /* Tokens propios del tema, para la nieve y los detalles */
+  --theme-secondary: #325632;
+  --theme-secondary-rgb: 50, 86, 50;
+  --theme-deep: #1d351d;
+  --theme-warm: 230, 190, 154;     /* rgb del durazno #e6be9a */
+  --theme-snow: 255, 250, 244;     /* rgb de los copos */
+}
+
+/* Mismo truco que Halloween: el fondo pasa a <html> para que la capa de
+   efectos (z-index negativo) se vea detrás del contenido. */
+:root.tema-navidad {
+  background-color: var(--bg-dark);
+}
+:root.tema-navidad body {
+  background-color: transparent;
+}
+
+/* Logo de texto: brillo cálido sutil */
+:root.tema-navidad nav .logo {
+  text-shadow:
+    0 0 10px rgba(var(--accent-rgb), 0.5),
+    0 0 26px rgba(var(--theme-warm), 0.25);
+}
+
+:root.tema-navidad ::selection {
+  background: rgba(var(--accent-rgb), 0.85);
+  color: #fff;
+}
+
+/* Resplandor fijo abajo: rojo a la izquierda, verde a la derecha (sin animación) */
+:root.tema-navidad .theme-fx-layer .fx-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 40% at 15% 100%, rgba(var(--accent-rgb), 0.14), transparent 70%),
+    radial-gradient(60% 40% at 85% 100%, rgba(var(--theme-secondary-rgb), 0.3), transparent 70%);
+}
+
+/* Copos de nieve (los crea fx-themes.js) */
+:root.tema-navidad .theme-fx-layer .fx-snow {
+  position: absolute;
+  top: 0;
+  border-radius: 50%;
+  background: rgb(var(--theme-snow));
+  box-shadow: 0 0 4px rgba(var(--theme-snow), 0.6);
+  opacity: 0;
+  animation: navidad-snow-fall linear infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes navidad-snow-fall {
+  0%   { transform: translate3d(0, -6vh, 0); opacity: 0; }
+  8%   { opacity: var(--snow-o, 0.8); }
+  50%  { transform: translate3d(calc(var(--snow-drift, 20px) * -0.5), 50vh, 0); }
+  92%  { opacity: var(--snow-o, 0.8); }
+  100% { transform: translate3d(var(--snow-drift, 20px), 106vh, 0); opacity: 0; }
+}
+
+/* Guirnalda de luces: arcos colgando del borde superior, con bombillas a lo
+   largo de cada arco (las crea fx-themes.js). Respeta la barra lateral con
+   --rail-w y sube un poco (top negativo) para no tapar el buscador. */
+:root.tema-navidad .theme-deco-layer .fx-lights {
+  position: absolute;
+  top: -5px;
+  left: var(--rail-w, 0px);
+  right: 0;
+  height: 40px;
+}
+:root.tema-navidad .theme-deco-layer .fx-swag {
+  position: absolute;
+  top: 0;
+  height: 100%;
+}
+:root.tema-navidad .theme-deco-layer .fx-swag svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 12px;
+  overflow: visible;
+}
+:root.tema-navidad .theme-deco-layer .fx-swag path {
+  fill: none;
+  stroke: rgba(var(--theme-warm), 0.55);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+:root.tema-navidad .theme-deco-layer .fx-bulb {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 7px 2px currentColor;
+  animation: navidad-twinkle ease-in-out infinite;
+}
+/* casquillo de la bombilla */
+:root.tema-navidad .theme-deco-layer .fx-bulb::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: 4px;
+  height: 3px;
+  margin-left: -2px;
+  border-radius: 1px;
+  background: rgba(var(--theme-warm), 0.75);
+}
+:root.tema-navidad .theme-deco-layer .fx-bulb.c0 { color: rgb(232, 52, 60); }
+:root.tema-navidad .theme-deco-layer .fx-bulb.c1 { color: rgb(var(--theme-warm)); }
+:root.tema-navidad .theme-deco-layer .fx-bulb.c2 { color: rgb(92, 170, 92); }
+:root.tema-navidad .theme-deco-layer .fx-bulb.c3 { color: rgb(255, 224, 160); }
+
+@keyframes navidad-twinkle {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.4; }
+}
+
+/* Modo liviano: las luces quedan quietas */
+:root.modo-liviano .fx-bulb {
+  animation: none !important;
+  will-change: auto !important;
+}
+
+/* Barra lateral (solo escritorio/tablet; en móvil nav.main-nav está oculta).
+   Verde de la paleta que baja a vino (#6f0f11) en la parte de abajo, con borde
+   durazno (#e6be9a) y verde medio (#325632) al pasar el mouse. */
+:root.tema-navidad nav.main-nav {
+  background: linear-gradient(
+    180deg,
+    rgba(29, 53, 29, 0.98) 0%,
+    rgba(21, 40, 21, 0.98) 62%,
+    rgba(95, 13, 15, 0.98) 100%
+  );
+  border-right: 1px solid rgba(var(--theme-warm), 0.22);
+}
+
+/* Iconos en reposo: durazno apagado. El activo conserva el acento (rojo) con su brillo. */
+:root.tema-navidad nav.main-nav .nav-pill a:not(.active),
+:root.tema-navidad nav.main-nav :is(.cal-btn, .color-picker-btn, .rail-toggle):not(.open) {
+  color: rgba(var(--theme-warm), 0.65);
+}
+:root.tema-navidad nav.main-nav .nav-pill a:hover:not(.active),
+:root.tema-navidad nav.main-nav :is(.cal-btn, .color-picker-btn, .rail-toggle):hover {
+  color: rgb(var(--theme-warm));
+  background: rgba(var(--theme-secondary-rgb), 0.55);
+}
+
+/* Etiquetas flotantes (tooltips) con el mismo verde */
+:root.tema-navidad nav.main-nav .nav-pill a::after {
+  background: rgba(16, 30, 16, 0.97);
+  border-color: rgba(var(--theme-warm), 0.22);
+}
+
+/* =============================================================
+   4b. NAVIDAD — REPRODUCTOR
+   -------------------------------------------------------------
+   Todo aquí es solo estética: no cambia tamaños ni posiciones de los
+   controles de ArtPlayer, y NADA se dibuja encima del video (la nieve
+   y las luces del reproductor van en la franja de info de abajo).
+   La barra de tiempo propia (.cc-prog-*) solo existe en PC con mouse.
+   ============================================================= */
+
+/* ── Barra de tiempo: bastón de caramelo ─────────────────────
+   Avance con rayas rojas y crema, quietas (si se movieran parecería que
+   está cargando); la
+   perilla es una bolita dorada. Se usa .cc-prog-on (la clase que
+   pone player.js al instalar la barra) para ganarle en prioridad a
+   los estilos base de laptop-fix.css sin usar !important. */
+:root.tema-navidad .art-video-player.cc-prog-on .cc-prog-played {
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      #d92f37 0 7px,
+      #fff4e6 7px 14px
+    );
+  box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.55);
+}
+
+/* Lo ya cargado: crema suave; lo que apunta el mouse: verde tenue */
+:root.tema-navidad .art-video-player.cc-prog-on .cc-prog-loaded {
+  background: rgba(var(--theme-warm), 0.3);
+}
+:root.tema-navidad .art-video-player.cc-prog-on .cc-prog-hover {
+  background: rgba(92, 170, 92, 0.5);
+}
+
+/* Perilla: bolita dorada con reflejo y resplandor cálido */
+:root.tema-navidad .art-video-player.cc-prog-on .cc-prog-thumb {
+  background:
+    radial-gradient(circle at 34% 30%, #fffbe8 0 12%, transparent 30%),
+    radial-gradient(circle at 50% 50%, #f6d47a 0 55%, #c8902e 100%);
+  border: 1px solid rgba(120, 70, 10, 0.55);
+  box-shadow:
+    0 0 0 2px rgba(var(--accent-rgb), 0.55),
+    0 0 12px 2px rgba(255, 214, 120, 0.55);
+}
+
+/* Etiqueta del tiempo al pasar el mouse */
+:root.tema-navidad .art-video-player.cc-prog-on .cc-prog-tip {
+  background: rgba(16, 30, 16, 0.96);
+  color: rgb(var(--theme-warm));
+  border: 1px solid rgba(var(--theme-warm), 0.35);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* ── Controles y botón de play ───────────────────────────────
+   (sin tocar el degradado de abajo: es el original de tu reproductor) */
+:root.tema-navidad .art-video-player .art-controls .art-control:hover {
+  color: rgb(var(--theme-warm));
+}
+/* Play central (.art-layer-centerPlayBtn): main.css le fuerza el fondo azul
+   con !important, así que aquí también hace falta para cambiarlo a vino. */
+:root.tema-navidad .cine-player-wrapper .art-layer-centerPlayBtn {
+  background-color: rgba(139, 24, 29, 0.92) !important;
+  border: 2px solid rgba(var(--theme-warm), 0.55);
+  box-shadow:
+    0 0 0 4px rgba(var(--accent-rgb), 0.18),
+    0 0 22px rgba(var(--accent-rgb), 0.5);
+}
+
+/* ── Marco del video: filo cálido y halo rojo/verde ──────────── */
+:root.tema-navidad :is(.dv-video-wrap, .sp-video-wrap) {
+  outline: 1px solid rgba(var(--theme-warm), 0.28);
+  outline-offset: 0;
+  box-shadow:
+    -14px 10px 40px -18px rgba(var(--accent-rgb), 0.35),
+    14px 10px 40px -18px rgba(var(--theme-secondary-rgb), 0.55);
+}
+
+/* ── Franja de info bajo el video (.fx-player-deco) ──────────── */
+
+/* Luces: el mismo estilo de la guirnalda de la página, más chico y pegado
+   al borde del video. Las reglas de la guirnalda fija están acotadas a
+   .theme-deco-layer, así que aquí se repiten para .fx-player-deco. */
+:root.tema-navidad .fx-player-deco .fx-lights {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 22px;
+}
+:root.tema-navidad .fx-player-deco .fx-swag {
+  position: absolute;
+  top: 0;
+  height: 100%;
+}
+:root.tema-navidad .fx-player-deco .fx-swag svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 8px;
+  overflow: visible;
+}
+:root.tema-navidad .fx-player-deco .fx-swag path {
+  fill: none;
+  stroke: rgba(var(--theme-warm), 0.5);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+:root.tema-navidad .fx-player-deco .fx-bulb {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 6px 1px currentColor;
+  animation: navidad-twinkle ease-in-out infinite;
+}
+:root.tema-navidad .fx-player-deco .fx-bulb::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: 3px;
+  height: 2px;
+  margin-left: -1.5px;
+  border-radius: 1px;
+  background: rgba(var(--theme-warm), 0.75);
+}
+:root.tema-navidad .fx-player-deco .fx-bulb.c0 { color: rgb(232, 52, 60); }
+:root.tema-navidad .fx-player-deco .fx-bulb.c1 { color: rgb(var(--theme-warm)); }
+:root.tema-navidad .fx-player-deco .fx-bulb.c2 { color: rgb(92, 170, 92); }
+:root.tema-navidad .fx-player-deco .fx-bulb.c3 { color: rgb(255, 224, 160); }
+
+/* Bolitas colgando del borde del video: hilo (::before) + bola (fondo).
+   Se balancean desde el punto de arriba, como un péndulo. */
+:root.tema-navidad .fx-player-deco .fx-ball {
+  position: absolute;
+  top: 0;
+  width: 12px;
+  height: calc(var(--len, 16px) + 12px);
+  margin-left: -6px;
+  transform-origin: 50% 0;
+  animation: navidad-ball-sway ease-in-out infinite alternate;
+}
+:root.tema-navidad .fx-player-deco .fx-ball::before {   /* hilo */
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: var(--len, 16px);
+  background: rgba(var(--theme-warm), 0.55);
+}
+:root.tema-navidad .fx-player-deco .fx-ball::after {    /* bola */
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.85) 0 10%, transparent 28%),
+    radial-gradient(circle at 50% 50%, var(--ball-a) 0 45%, var(--ball-b) 100%);
+  box-shadow: 0 0 8px 1px var(--ball-glow);
+}
+:root.tema-navidad .fx-player-deco .fx-ball--r { --ball-a: #e8343c; --ball-b: #8b181d; --ball-glow: rgba(232, 52, 60, 0.45); }
+:root.tema-navidad .fx-player-deco .fx-ball--o { --ball-a: #f6d47a; --ball-b: #b98428; --ball-glow: rgba(246, 212, 122, 0.45); }
+:root.tema-navidad .fx-player-deco .fx-ball--g { --ball-a: #5caa5c; --ball-b: #1d4a1d; --ball-glow: rgba(92, 170, 92, 0.45); }
+
+@keyframes navidad-ball-sway {
+  from { transform: rotate(-6deg); }
+  to   { transform: rotate(6deg); }
+}
+
+/* Acebo en la esquina superior derecha de la franja */
+:root.tema-navidad .fx-player-deco .fx-holly {
+  position: absolute;
+  top: 6px;
+  right: 54px;                       /* deja libre el botón de desplegar */
+  width: clamp(54px, 6vw, 78px);
+  opacity: 0.95;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+:root.tema-navidad .fx-player-deco .fx-holly svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+:root.tema-navidad .fx-holly .hl-leaf  { fill: #2f6b36; stroke: #1b4a22; stroke-width: 1; stroke-linejoin: round; }
+:root.tema-navidad .fx-holly .hl-vein  { stroke: rgba(180, 230, 170, 0.35); stroke-width: 1; stroke-linecap: round; }
+:root.tema-navidad .fx-holly .hl-berry { fill: #d92f37; stroke: #7d1419; stroke-width: 0.8; }
+:root.tema-navidad .fx-holly .hl-shine { fill: rgba(255, 255, 255, 0.8); }
+
+/* Móvil: menos adornos, más pegados a la esquina */
+@media (max-width: 767px) {
+  :root.tema-navidad .fx-player-deco .fx-holly { right: 44px; width: 48px; }
+}
+
+/* Modo liviano: luces y bolitas quedan quietas */
+:root.modo-liviano .fx-player-deco .fx-ball,
+:root.modo-liviano .fx-player-deco .fx-bulb {
+  animation: none !important;
+}
+
+
+/* =============================================================
+   4c. NAVIDAD — RESEÑAS, PANEL DEL REPRODUCTOR Y CARRUSEL
+   ============================================================= */
+
+/* ── Reseñas con copos de nieve ──────────────────────────────
+   Igual que las calabazas de Halloween: toda estrella de Font Awesome
+   (.fa-star) se dibuja como un copo con una máscara pintada con
+   currentColor, así que llenas, vacías y hover conservan sus colores. */
+:root.tema-navidad {
+  --snowflake-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 3V29M4.7 9.5L27.3 22.5M4.7 22.5L27.3 9.5'/%3E%3Cpath d='M12.4 5.4L16 8.8L19.6 5.4M12.4 26.6L16 23.2L19.6 26.6M5.2 13.6L9.8 12.4L8.8 7.8M26.8 18.4L22.2 19.6L23.2 24.2M5.2 18.4L9.8 19.6L8.8 24.2M26.8 13.6L22.2 12.4L23.2 7.8'/%3E%3C/g%3E%3C/svg%3E");
+}
+:root.tema-navidad .fa-star::before,
+:root.tema-navidad .fa-star-half-alt::before,
+:root.tema-navidad .fa-star-half::before {
+  content: "";
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -0.18em;
+  background-color: currentColor;
+  -webkit-mask: var(--snowflake-mask) center / contain no-repeat;
+  mask: var(--snowflake-mask) center / contain no-repeat;
+}
+/* Medio copo: mitad con color, mitad apagada */
+:root.tema-navidad .fa-star-half-alt::before,
+:root.tema-navidad .fa-star-half::before {
+  background-color: transparent;
+  background-image: linear-gradient(90deg, currentColor 50%, rgba(255, 255, 255, 0.22) 50%);
+}
+/* Estrella vacía con estilo "regular": atenuada */
+:root.tema-navidad .far.fa-star::before,
+:root.tema-navidad .fa-regular.fa-star::before {
+  opacity: 0.4;
+}
+
+/* ── Panel derecho del reproductor (Temporadas / Capítulos) ──── */
+:root.tema-navidad .sp-ps-right {
+  border-color: rgba(var(--theme-warm), 0.16);
+  scrollbar-color: rgba(var(--theme-warm), 0.35) transparent;
+}
+:root.tema-navidad .sp-panel-section-header {
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, rgba(246, 212, 122, 0.5), rgba(246, 212, 122, 0.05)) 1;
+}
+/* Títulos dorados con un copo delante (el nombre de la temporada
+   seleccionada sigue en el color de acento, vía su ::after). */
+:root.tema-navidad .sp-panel-section-title {
+  color: #f6d47a;                                  /* dorado */
+  text-shadow: 0 0 10px rgba(246, 212, 122, 0.25);
+}
+:root.tema-navidad .sp-panel-section-title::before {
+  content: "";
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 8px;
+  vertical-align: -0.14em;
+  background-color: currentColor;
+  opacity: 0.85;
+  -webkit-mask: var(--snowflake-mask) center / contain no-repeat;
+  mask: var(--snowflake-mask) center / contain no-repeat;
+}
+
+/* Portada de la temporada activa: borde rojo (el de siempre), anillo verde
+   por fuera y un resplandor dorado suave */
+:root.tema-navidad .sp-season-tab.active {
+  box-shadow:
+    0 0 0 1px rgba(var(--accent-rgb), 0.5),
+    0 0 0 4px rgba(92, 170, 92, 0.32),
+    0 6px 20px rgba(var(--accent-rgb), 0.3),
+    0 0 16px rgba(var(--theme-warm), 0.22);
+}
+
+/* Capítulo activo: borde rojo y verde. Barra lateral de rayas rojas y verdes
+   (fijas, sin movimiento) + un filo verde alrededor y fondo tenue. */
+:root.tema-navidad .sp-episode-item:hover {
+  background: rgba(92, 170, 92, 0.09);
+}
+:root.tema-navidad .sp-episode-item.active {
+  background: linear-gradient(
+    90deg,
+    rgba(var(--accent-rgb), 0.16),
+    rgba(92, 170, 92, 0.07) 70%,
+    transparent
+  );
+  box-shadow:
+    inset 0 0 0 1px rgba(92, 170, 92, 0.38),
+    inset 3px 0 0 0 rgba(var(--accent-rgb), 0.0);
+}
+:root.tema-navidad .sp-episode-item.active::before {
+  width: 4px;
+  background: repeating-linear-gradient(
+    180deg,
+    #d92f37 0 6px,
+    #3f9a4a 6px 12px
+  );
+}
+
+/* Barra de scroll de la lista de capítulos */
+:root.tema-navidad .sp-ps-episode-list {
+  scrollbar-color: rgba(var(--theme-warm), 0.35) transparent;
+}
+:root.tema-navidad .sp-ps-episode-list::-webkit-scrollbar-thumb,
+:root.tema-navidad .sp-ps-right::-webkit-scrollbar-thumb {
+  background: rgba(var(--theme-warm), 0.35);
+}
+
+/* ── Puntos del carrusel del inicio: luces de árbol ──────────
+   Cada punto es una bombilla de un color (rojo, dorado, verde, crema). Las
+   inactivas se apagan un poco y la activa (la píldora) brilla completa. */
+:root.tema-navidad .nh-dot {
+  position: relative;
+}
+:root.tema-navidad .nh-dot:nth-child(4n + 1) { --bulb: 232, 52, 60; }
+:root.tema-navidad .nh-dot:nth-child(4n + 2) { --bulb: 246, 212, 122; }
+:root.tema-navidad .nh-dot:nth-child(4n + 3) { --bulb: 92, 170, 92; }
+:root.tema-navidad .nh-dot:nth-child(4n + 4) { --bulb: 255, 244, 230; }
+
+:root.tema-navidad .nh-dot::before {
+  background: rgba(var(--bulb), 0.5);
+  box-shadow: none;
+  transition:
+    width 0.3s ease,
+    background 0.3s ease,
+    box-shadow 0.3s ease;
+}
+:root.tema-navidad .nh-dot:hover::before {
+  background: rgba(var(--bulb), 0.85);
+}
+:root.tema-navidad .nh-dot[aria-current="true"]::before {
+  background: rgb(var(--bulb));
+  box-shadow:
+    0 0 6px 1px rgba(var(--bulb), 0.8),
+    0 0 14px 3px rgba(var(--bulb), 0.35);
+}
+/* Casquillo de la bombilla */
+:root.tema-navidad .nh-dot::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 4px;
+  height: 3px;
+  margin-left: -2px;
+  border-radius: 1px;
+  background: rgba(var(--theme-warm), 0.55);
+  pointer-events: none;
+}
