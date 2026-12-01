@@ -54,7 +54,7 @@ export const THEME_ASSETS = {
 THEME_ASSETS.christmas = THEME_ASSETS.navidad; // alias de compatibilidad
 
 export const THEME_LABELS = { halloween: "Halloween", navidad: "Navidad" };
-const TITLE_EMOJI = { navidad: "🎄 " };
+const TITLE_EMOJI = { navidad: " 🎄" };
 
 // Temas con CSS listo. Navidad aún no tiene paleta en themes.css.
 const SCHEDULE = () =>
@@ -326,6 +326,53 @@ function updateLogoText(name) {
   });
 }
 
+// ── Logo con imagen (barra lateral): versión navideña ───────
+// La imagen .logo-img la inserta script.js (no este archivo). Aquí solo se
+// cambia el src cuando Navidad está activo y se devuelve el original al salir.
+// Un observador lo reaplica si script.js vuelve a ponerlo (o lo crea tarde).
+const NAVIDAD_LOGO =
+  "https://res.cloudinary.com/djhgmmdjx/image/upload/v1796144509/beqsxr6z9vzvxsmqgr0j.svg";
+const LOGO_IMG_SELECTOR = "img.logo-img";
+let _logoObserver = null;
+
+function applyLogoImage() {
+  const navidad = getActiveTheme() === "navidad";
+  document.querySelectorAll(LOGO_IMG_SELECTOR).forEach((img) => {
+    const cur = img.getAttribute("src") || "";
+    if (navidad) {
+      if (cur === NAVIDAD_LOGO) return;
+      img.dataset.origSrc = cur;           // el que puso script.js
+      img.src = NAVIDAD_LOGO;
+    } else if (cur === NAVIDAD_LOGO && img.dataset.origSrc) {
+      img.src = img.dataset.origSrc;
+    }
+  });
+}
+
+function updateLogoImage() {
+  applyLogoImage();
+  if (_logoObserver) return;
+  _logoObserver = new MutationObserver((muts) => {
+    for (const m of muts) {
+      if (m.type === "attributes") {
+        if (m.target.matches?.(LOGO_IMG_SELECTOR)) return applyLogoImage();
+      } else {
+        for (const n of m.addedNodes) {
+          if (n.nodeType === 1 && (n.matches?.(LOGO_IMG_SELECTOR) || n.querySelector?.(LOGO_IMG_SELECTOR))) {
+            return applyLogoImage();
+          }
+        }
+      }
+    }
+  });
+  _logoObserver.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["src"],
+  });
+}
+
 // ── Assets (favicon, título) ────────────────────────────────
 export function updateThemeAssets() {
   const name = getActiveTheme();
@@ -345,9 +392,10 @@ export function updateThemeAssets() {
   if (logoImg) logoImg.src = assets.logo || NORMAL.logo;
 
   updateLogoText(name);
+  updateLogoImage();
 
-  const base = document.title.replace(/^(🎃|🎄)\s*/u, "");
-  document.title = (TITLE_EMOJI[name] || "") + base;
+  const base = document.title.replace(/^(🎃|🎄)\s*|\s*(🎃|🎄)$/gu, "");
+  document.title = base + (TITLE_EMOJI[name] || "");
 }
 
 // ── Aplicar ─────────────────────────────────────────────────
