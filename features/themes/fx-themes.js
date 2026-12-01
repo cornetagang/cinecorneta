@@ -66,6 +66,49 @@ const SPIDER_SVG =
   '<circle class="sp-eye" cx="21.5" cy="14.3" r="1"/>' +
   "</svg>";
 
+// ── Navidad: piezas reutilizables ───────────────────────────
+// Guirnalda de luces (la usa la capa fija y también las franjas del reproductor).
+function buildLights(swags, perSwag, sag = 12) {
+  const lights = document.createElement("div");
+  lights.className = "fx-lights";
+  const w = 100 / swags;
+  let idx = 0;
+  for (let s = 0; s < swags; s++) {
+    const swag = document.createElement("div");
+    swag.className = "fx-swag";
+    swag.style.cssText = `left:${(s * w).toFixed(3)}%;width:${w.toFixed(3)}%;`;
+    swag.innerHTML =
+      `<svg viewBox="0 0 100 ${sag}" preserveAspectRatio="none" aria-hidden="true">` +
+      `<path d="M0 0Q50 ${sag * 2} 100 0"/></svg>`;
+    for (let j = 0; j < perSwag; j++) {
+      const t = (j + 0.5) / perSwag;
+      const y = 4 * sag * t * (1 - t);   // altura del arco en ese punto
+      const bulb = document.createElement("i");
+      bulb.className = `fx-bulb c${idx % 4}`;
+      bulb.style.cssText =
+        `left:${(t * 100).toFixed(2)}%;top:${(y + 3).toFixed(1)}px;` +
+        `animation-duration:${rand(1.6, 3.2).toFixed(1)}s;` +
+        `animation-delay:-${rand(0, 3).toFixed(1)}s;`;
+      swag.appendChild(bulb);
+      idx++;
+    }
+    lights.appendChild(swag);
+  }
+  return lights;
+}
+
+// Acebo: dos hojas con borde dentado y tres bayas. Colores en themes.css.
+const HOLLY_SVG =
+  '<svg viewBox="0 0 90 50" focusable="false" aria-hidden="true">' +
+  '<path class="hl-leaf" d="M44 30C36 18 22 14 8 18C12 24 10 30 6 34C14 34 18 38 18 44C26 38 36 38 44 30Z"/>' +
+  '<path class="hl-leaf" d="M46 30C54 18 68 14 82 18C78 24 80 30 84 34C76 34 72 38 72 44C64 38 54 38 46 30Z"/>' +
+  '<path class="hl-vein" d="M44 30Q28 26 12 20M46 30Q62 26 78 20" fill="none"/>' +
+  '<circle class="hl-berry" cx="45" cy="32" r="5"/>' +
+  '<circle class="hl-berry" cx="38" cy="36" r="4.2"/>' +
+  '<circle class="hl-berry" cx="52" cy="36" r="4.2"/>' +
+  '<circle class="hl-shine" cx="43.6" cy="30.4" r="1.3"/>' +
+  "</svg>";
+
 // ── Registro de efectos ─────────────────────────────────────
 const EFFECTS = {
   halloween: {
@@ -146,9 +189,70 @@ const EFFECTS = {
     },
   },
 
-  // navidad: {
-  //   mount(layer) { /* copos de nieve: .fx-snow en themes.css */ },
-  // },
+  navidad: {
+    // Nieve y resplandor de fondo (capa detrás del contenido).
+    mount(layer) {
+      const glow = document.createElement("div");
+      glow.className = "fx-glow";
+      layer.appendChild(glow);
+
+      const frag = document.createDocumentFragment();
+      const count = isMobile() ? 22 : 44;
+      for (let i = 0; i < count; i++) {
+        const flake = document.createElement("div");
+        flake.className = "fx-snow";
+        // Los copos grandes caen más rápido y se ven más nítidos (profundidad).
+        const size = rand(2, 6);
+        const dur = 22 - size * 2.2 + rand(0, 5);
+        const opacity = 0.35 + ((size - 2) / 4) * 0.5;
+        // Delay negativo: la nieve ya va cayendo al cargar.
+        flake.style.cssText =
+          `left:${rand(0, 100).toFixed(1)}%;` +
+          `width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;` +
+          `animation-duration:${dur.toFixed(1)}s;` +
+          `animation-delay:-${rand(0, dur).toFixed(1)}s;` +
+          `--snow-o:${opacity.toFixed(2)};` +
+          `--snow-drift:${rand(-50, 50).toFixed(0)}px;`;
+        frag.appendChild(flake);
+      }
+      layer.appendChild(frag);
+    },
+
+    // Decoración fija (capa aparte, por encima del contenido): guirnalda de
+    // luces, con arcos que cuelgan del borde superior y bombillas sobre cada arco.
+    decor(layer) {
+      const rail = parseFloat(getComputedStyle(root).getPropertyValue("--rail-w")) || 0;
+      const usable = Math.max(320, window.innerWidth - rail);
+      const swags = Math.max(2, Math.round(usable / (isMobile() ? 130 : 230)));
+      layer.appendChild(buildLights(swags, isMobile() ? 4 : 5));
+    },
+
+    // Decoración dentro de las franjas de info del reproductor de SERIES (debajo
+    // del video, nunca encima): luces colgando del borde del video, bolitas que
+    // se balancean y una ramita de acebo en la esquina.
+    playerDecor(deco) {
+      deco.appendChild(buildLights(isMobile() ? 3 : 5, 4, 8));
+
+      const balls = isMobile()
+        ? [{ left: 74, len: 14, c: "r" }, { left: 86, len: 20, c: "g" }]
+        : [{ left: 52, len: 16, c: "r" }, { left: 58, len: 24, c: "o" },
+           { left: 64, len: 14, c: "g" }, { left: 71, len: 22, c: "r" }];
+      for (const b of balls) {
+        const el = document.createElement("div");
+        el.className = `fx-ball fx-ball--${b.c}`;
+        const dur = rand(3.6, 5.6);
+        el.style.cssText =
+          `left:${b.left}%;--len:${b.len}px;` +
+          `animation-duration:${dur.toFixed(1)}s;animation-delay:-${rand(0, dur).toFixed(1)}s;`;
+        deco.appendChild(el);
+      }
+
+      const holly = document.createElement("div");
+      holly.className = "fx-holly";
+      holly.innerHTML = HOLLY_SVG;
+      deco.appendChild(holly);
+    },
+  },
 };
 
 // ── Apariciones: videos con fondo verde ─────────────────────
