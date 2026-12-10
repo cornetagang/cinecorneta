@@ -1,0 +1,59 @@
+name: Publicar actualización web
+
+# Cada vez que cambias la web en main, publica un paquete que la app descarga al abrir.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "script.js"
+      - "sw.js"
+      - "assets/**"
+      - "core/**"
+      - "css/**"
+      - "extras/**"
+      - "features/**"
+      - "utils/**"
+      - "mobile/js/**"
+      - "mobile/min-apk.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-update
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Armar la web
+        working-directory: mobile
+        env:
+          WEB_BUILD: ${{ github.sha }}
+        run: node scripts/build-www.mjs
+
+      - name: Empaquetar
+        run: |
+          cd mobile/www
+          zip -qr "$GITHUB_WORKSPACE/bundle.zip" .
+
+      - name: Publicar como release web-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA="${GITHUB_SHA::7}"
+          MIN=$(tr -dc '0-9' < mobile/min-apk.txt 2>/dev/null || true)
+          MIN="${MIN:-1}"
+          NOTES="{\"web\":\"$SHA\",\"minApk\":$MIN}"
+          gh release delete web-latest --cleanup-tag --yes || true
+          gh release create web-latest bundle.zip --prerelease --target "$GITHUB_SHA" --title "Web $SHA" --notes "$NOTES"

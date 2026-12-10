@@ -43,6 +43,8 @@ jobs:
         run: npm install
 
       - name: Armar la web (mobile/www)
+        env:
+          WEB_BUILD: ${{ github.sha }}
         run: npm run build:www
 
       - name: Crear proyecto Android y sincronizar
@@ -101,3 +103,4 @@ jobs:
         with:
           files: CineCorneta.apk
           name: Cine Corneta ${{ steps.ver.outputs.name }}
+          body: "versionCode: ${{ steps.ver.outputs.code }}"
