@@ -2,11 +2,13 @@
   "appId": "com.cinecorneta.app",
   "appName": "Cine Corneta",
   "webDir": "www",
+  "backgroundColor": "#000000",
   "server": {
     "androidScheme": "https"
   },
   "android": {
-    "allowMixedContent": false
+    "allowMixedContent": false,
+    "adjustMarginsForEdgeToEdge": "force"
   },
   "plugins": {
     "CapacitorUpdater": {
