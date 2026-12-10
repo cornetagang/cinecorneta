@@ -33,6 +33,13 @@
 
   // ---------- Marca de "estoy en la app" (para CSS) ----------
   document.documentElement.classList.add("is-app", "is-app-" + Mobile.platform);
+  
+  // ---------- Ajustes visuales solo para la app ----------
+  var appStyle = document.createElement("style");
+  appStyle.textContent =
+    // Tarjetas de Novedades: en móvil la web oculta el botón; en la app se muestra
+    ".is-app .nh-cta{display:inline-flex}";
+  (document.head || document.documentElement).appendChild(appStyle);
 
   // ---------- Avisos pequeños (toast) ----------
   var toastEl = null;
