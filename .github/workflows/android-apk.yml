@@ -20,6 +20,9 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
     env:
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -39,7 +42,7 @@ jobs:
       - name: Instalar dependencias
         run: npm install
 
-      - name: Armar la web (www)
+      - name: Armar la web (mobile/www)
         run: npm run build:www
 
       - name: Crear proyecto Android y sincronizar
@@ -66,7 +69,7 @@ jobs:
 
       - name: Compilar APK firmado (si hay keystore)
         if: env.KEYSTORE_BASE64 != ''
-        working-directory: android
+        working-directory: mobile/android
         run: |
           ./gradlew assembleRelease --no-daemon
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
@@ -81,7 +84,7 @@ jobs:
 
       - name: Compilar APK debug (sin keystore, solo pruebas)
         if: env.KEYSTORE_BASE64 == ''
-        working-directory: android
+        working-directory: mobile/android
         run: |
           ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/CineCorneta.apk"
