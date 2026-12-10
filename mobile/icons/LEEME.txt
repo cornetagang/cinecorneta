@@ -1,0 +1,8 @@
+Aquí van las imágenes del ícono de la app (PNG cuadrado de 1024x1024):
+
+  icon-normal.png
+  icon-halloween.png
+  icon-navidad.png
+
+Todavía no se usan. Cuando estén, se conectan al workflow para generar los
+íconos de Android (base + alternativos por temporada).
