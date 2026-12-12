@@ -2238,14 +2238,14 @@ if (grayscale) {
       // TTF requerido: libass dentro del worker WASM no puede parsear woff/woff2.
       // Cargamos las 4 variantes eager para que fontconfig pueda seleccionar
       // la negrita o cursiva correcta cuando el .ass lo pida (p.ej. Arial 700).
-      const ARIMO_BASE =
-        "https://cdn.jsdelivr.net/npm/@expo-google-fonts/arimo";
+      // Arimo va dentro del propio sitio (assets/fonts): sin CDN, sin CORS y
+      // también funciona sin conexión.
       const ARIMO_FONTS = [
-        `${ARIMO_BASE}/400Regular/Arimo_400Regular.ttf`,
-        `${ARIMO_BASE}/700Bold/Arimo_700Bold.ttf`,
-        `${ARIMO_BASE}/400Regular_Italic/Arimo_400Regular_Italic.ttf`,
-        `${ARIMO_BASE}/700Bold_Italic/Arimo_700Bold_Italic.ttf`,
-      ];
+        "Arimo_400Regular.ttf",
+        "Arimo_700Bold.ttf",
+        "Arimo_400Regular_Italic.ttf",
+        "Arimo_700Bold_Italic.ttf",
+      ].map((f) => new URL(`../assets/fonts/${f}`, import.meta.url).href);
       // Regular sigue siendo el anchor: es la URL que se registra en availableFonts
       // bajo la clave "arimo" para que fallbackFont tenga una URL válida que resolver.
       const EAGER_FALLBACK = ARIMO_FONTS[0];
