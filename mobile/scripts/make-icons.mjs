@@ -41,7 +41,8 @@ async function cornerColor(buf) {
     .raw()
     .toBuffer({ resolveWithObject: true });
   const [r, g, b, a] = data;
-  return a >= 250 ? { r, g, b } : FALLBACK_BG;
+  const opaque = a >= 250;
+  return { color: opaque ? { r, g, b } : FALLBACK_BG, opaque };
 }
 
 const hex = ({ r, g, b }) =>
@@ -54,8 +55,11 @@ try {
   const meta = await sharp(src).metadata();
   console.log(`[make-icons] imagen ${meta.width}x${meta.height} (${meta.format})`);
 
-  const bg = await cornerColor(src);
-  console.log("[make-icons] color de fondo:", hex(bg));
+  const { color: bg, opaque } = await cornerColor(src);
+  // Imagen opaca (con su propio fondo): se usa tal cual, sin achicarla más.
+  // Imagen con transparencia: se achica para que quepa en la zona segura.
+  const scale = opaque ? 1 : SAFE;
+  console.log("[make-icons] color de fondo:", hex(bg), opaque ? "(imagen con fondo propio)" : "(imagen transparente: fondo por defecto)");
 
   // Cuadrado completo (para el ícono clásico y el redondo)
   const square = await sharp(src)
@@ -65,9 +69,9 @@ try {
     .toBuffer();
 
   // Dibujo centrado sobre transparente (primer plano del ícono adaptable)
-  const inner = Math.round(1024 * SAFE);
+  const inner = Math.round(1024 * scale);
   const logo = await sharp(src)
-    .resize(inner, inner, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .resize(inner, inner, { fit: "contain", background: opaque ? { ...bg, alpha: 1 } : { r: 0, g: 0, b: 0, alpha: 0 } })
     .png()
     .toBuffer();
   const foreground = await sharp({
