@@ -28,6 +28,9 @@ const ASS_PLUGIN_CDN =
 let _assPluginModule = null;
 let _assPluginLoadPromise = null;
 
+// Carpeta de fuentes de los subtítulos (dentro del propio sitio, sin CDN)
+const FONT_BASE = new URL("../assets/fonts/", import.meta.url).href;
+
 // ─── Mapa de fuentes comunes en fansubs de anime ──────────────
 // Clave: nombre en minúscula tal como aparece en [V4+ Styles] del .ass
 // Valor: URL pública de la fuente en formato TTF (requerido por libass/JASSUB)
@@ -47,192 +50,192 @@ let _assPluginLoadPromise = null;
 const ANIME_FONT_MAP = {
   // ── Sans-serif genéricas ──────────────────────────────────────────────
   "open sans":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/open-sans/400Regular/OpenSans_400Regular.ttf",
+    FONT_BASE + "OpenSans_400Regular.ttf",
   roboto:
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/roboto/400Regular/Roboto_400Regular.ttf",
+    FONT_BASE + "Roboto_400Regular.ttf",
   montserrat:
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/montserrat/400Regular/Montserrat_400Regular.ttf",
-  lato: "https://cdn.jsdelivr.net/npm/@expo-google-fonts/lato/400Regular/Lato_400Regular.ttf",
+    FONT_BASE + "Montserrat_400Regular.ttf",
+  lato: FONT_BASE + "Lato_400Regular.ttf",
   "noto sans":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf",
+    FONT_BASE + "NotoSans_400Regular.ttf",
   "source sans pro":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/source-sans-pro/400Regular/SourceSansPro_400Regular.ttf",
+    FONT_BASE + "SourceSansPro_400Regular.ttf",
   ubuntu:
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/ubuntu/400Regular/Ubuntu_400Regular.ttf",
+    FONT_BASE + "Ubuntu_400Regular.ttf",
   nunito:
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/nunito/400Regular/Nunito_400Regular.ttf",
+    FONT_BASE + "Nunito_400Regular.ttf",
   inter:
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf",
+    FONT_BASE + "Inter_400Regular.ttf",
   oswald:
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/oswald/400Regular/Oswald_400Regular.ttf",
+    FONT_BASE + "Oswald_400Regular.ttf",
   raleway:
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/raleway/400Regular/Raleway_400Regular.ttf",
+    FONT_BASE + "Raleway_400Regular.ttf",
   cabin:
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/cabin/400Regular/Cabin_400Regular.ttf",
+    FONT_BASE + "Cabin_400Regular.ttf",
   "exo 2":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/exo-2/400Regular/Exo2_400Regular.ttf",
+    FONT_BASE + "Exo2_400Regular.ttf",
   rajdhani:
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/rajdhani/400Regular/Rajdhani_400Regular.ttf",
+    FONT_BASE + "Rajdhani_400Regular.ttf",
   kanit:
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/kanit/400Regular/Kanit_400Regular.ttf",
+    FONT_BASE + "Kanit_400Regular.ttf",
   "yanone kaffeesatz":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/yanone-kaffeesatz/400Regular/YanoneKaffeesatz_400Regular.ttf",
+    FONT_BASE + "YanoneKaffeesatz_400Regular.ttf",
 
   // ── Sustitutos para fuentes comerciales comunes en fansubs ───────────
   gotham:
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/montserrat/400Regular/Montserrat_400Regular.ttf",
+    FONT_BASE + "Montserrat_400Regular.ttf",
   "gotham bold":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/montserrat/700Bold/Montserrat_700Bold.ttf",
+    FONT_BASE + "Montserrat_700Bold.ttf",
   "gotham narrow":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/montserrat/400Regular/Montserrat_400Regular.ttf",
+    FONT_BASE + "Montserrat_400Regular.ttf",
   futura:
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/nunito-sans/400Regular/NunitoSans_400Regular.ttf",
+    FONT_BASE + "NunitoSans_400Regular.ttf",
   "futura pt":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/nunito-sans/400Regular/NunitoSans_400Regular.ttf",
+    FONT_BASE + "NunitoSans_400Regular.ttf",
   "gill sans":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/lato/400Regular/Lato_400Regular.ttf",
+    FONT_BASE + "Lato_400Regular.ttf",
   "myriad pro":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/source-sans-pro/400Regular/SourceSansPro_400Regular.ttf",
+    FONT_BASE + "SourceSansPro_400Regular.ttf",
   "helvetica neue":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf",
+    FONT_BASE + "Inter_400Regular.ttf",
   helvetica:
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf",
+    FONT_BASE + "Inter_400Regular.ttf",
   "franklin gothic":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/oswald/400Regular/Oswald_400Regular.ttf",
+    FONT_BASE + "Oswald_400Regular.ttf",
 
   // ── Sustitutos para fuentes CLÁSICAS de Fansubs de Anime y Manga ─────
   "anime ace":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/comic-neue/700Bold/ComicNeue_700Bold.ttf",
+    FONT_BASE + "ComicNeue_700Bold.ttf",
   "anime ace bb":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/comic-neue/700Bold/ComicNeue_700Bold.ttf",
+    FONT_BASE + "ComicNeue_700Bold.ttf",
   "wild words":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/bangers/400Regular/Bangers_400Regular.ttf",
+    FONT_BASE + "Bangers_400Regular.ttf",
   "cc wild words":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/bangers/400Regular/Bangers_400Regular.ttf",
+    FONT_BASE + "Bangers_400Regular.ttf",
   "action man":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/bangers/400Regular/Bangers_400Regular.ttf",
+    FONT_BASE + "Bangers_400Regular.ttf",
   "comic book":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/comic-neue/400Regular/ComicNeue_400Regular.ttf",
+    FONT_BASE + "ComicNeue_400Regular.ttf",
 
   // ── Fuentes de sistema (equivalentes libres en TTF) ───────────────────
   arial:
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/arimo/400Regular/Arimo_400Regular.ttf",
+    FONT_BASE + "Arimo_400Regular.ttf",
   "arial bold":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/arimo/700Bold/Arimo_700Bold.ttf",
+    FONT_BASE + "Arimo_700Bold.ttf",
   "times new roman":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/tinos/400Regular/Tinos_400Regular.ttf",
+    FONT_BASE + "Tinos_400Regular.ttf",
   "courier new":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/cousine/400Regular/Cousine_400Regular.ttf",
+    FONT_BASE + "Cousine_400Regular.ttf",
   "trebuchet ms":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/fira-sans/400Regular/FiraSans_400Regular.ttf",
+    FONT_BASE + "FiraSans_400Regular.ttf",
   verdana:
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/pt-sans/400Regular/PTSans_400Regular.ttf",
+    FONT_BASE + "PTSans_400Regular.ttf",
   tahoma:
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf",
+    FONT_BASE + "NotoSans_400Regular.ttf",
   georgia:
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/lora/400Regular/Lora_400Regular.ttf",
+    FONT_BASE + "Lora_400Regular.ttf",
   impact:
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/oswald/700Bold/Oswald_700Bold.ttf",
+    FONT_BASE + "Oswald_700Bold.ttf",
   "comic sans ms":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/comic-neue/400Regular/ComicNeue_400Regular.ttf",
+    FONT_BASE + "ComicNeue_400Regular.ttf",
   "comic sans ms bold":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/comic-neue/700Bold/ComicNeue_700Bold.ttf",
+    FONT_BASE + "ComicNeue_700Bold.ttf",
 
   // ── Variantes bold/italic explícitas de las fuentes de sistema ya mapeadas ──
   // libass puede pedir "arial bold" como clave separada en lugar de inferirlo
   // desde el campo Bold=-1 del estilo, dependiendo del build de fontconfig.
   "arial italic":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/arimo/400Regular_Italic/Arimo_400Regular_Italic.ttf",
+    FONT_BASE + "Arimo_400Regular_Italic.ttf",
   "arial bold italic":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/arimo/700Bold_Italic/Arimo_700Bold_Italic.ttf",
+    FONT_BASE + "Arimo_700Bold_Italic.ttf",
   "arial narrow":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/arimo/400Regular/Arimo_400Regular.ttf",
+    FONT_BASE + "Arimo_400Regular.ttf",
   "times new roman bold":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/tinos/700Bold/Tinos_700Bold.ttf",
+    FONT_BASE + "Tinos_700Bold.ttf",
   "times new roman italic":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/tinos/400Regular_Italic/Tinos_400Regular_Italic.ttf",
+    FONT_BASE + "Tinos_400Regular_Italic.ttf",
   "times new roman bold italic":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/tinos/700Bold_Italic/Tinos_700Bold_Italic.ttf",
+    FONT_BASE + "Tinos_700Bold_Italic.ttf",
   "verdana bold":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/pt-sans/700Bold/PTSans_700Bold.ttf",
+    FONT_BASE + "PTSans_700Bold.ttf",
   "verdana italic":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/pt-sans/400Regular_Italic/PTSans_400Regular_Italic.ttf",
+    FONT_BASE + "PTSans_400Regular_Italic.ttf",
   "trebuchet ms bold":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/fira-sans/700Bold/FiraSans_700Bold.ttf",
+    FONT_BASE + "FiraSans_700Bold.ttf",
   "trebuchet ms italic":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/fira-sans/400Regular_Italic/FiraSans_400Regular_Italic.ttf",
+    FONT_BASE + "FiraSans_400Regular_Italic.ttf",
   "tahoma bold":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/noto-sans/700Bold/NotoSans_700Bold.ttf",
+    FONT_BASE + "NotoSans_700Bold.ttf",
   "georgia bold":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/lora/700Bold/Lora_700Bold.ttf",
+    FONT_BASE + "Lora_700Bold.ttf",
   "georgia italic":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/lora/400Regular_Italic/Lora_400Regular_Italic.ttf",
+    FONT_BASE + "Lora_400Regular_Italic.ttf",
   "georgia bold italic":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/lora/700Bold_Italic/Lora_700Bold_Italic.ttf",
+    FONT_BASE + "Lora_700Bold_Italic.ttf",
   "courier new bold":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/cousine/700Bold/Cousine_700Bold.ttf",
+    FONT_BASE + "Cousine_700Bold.ttf",
   "courier new italic":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/cousine/400Regular_Italic/Cousine_400Regular_Italic.ttf",
+    FONT_BASE + "Cousine_400Regular_Italic.ttf",
 
   // ── Fuentes Microsoft comunes no cubiertas ────────────────────────────
   // Segoe UI → Noto Sans (sustituto sans-serif neutro, misma sensación)
   "segoe ui":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf",
+    FONT_BASE + "NotoSans_400Regular.ttf",
   "segoe ui bold":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/noto-sans/700Bold/NotoSans_700Bold.ttf",
+    FONT_BASE + "NotoSans_700Bold.ttf",
   "segoe ui italic":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/noto-sans/400Regular_Italic/NotoSans_400Regular_Italic.ttf",
+    FONT_BASE + "NotoSans_400Regular_Italic.ttf",
 
   // Calibri → Nunito Sans (proporciones muy similares, mismo color tipográfico)
   calibri:
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/nunito-sans/400Regular/NunitoSans_400Regular.ttf",
+    FONT_BASE + "NunitoSans_400Regular.ttf",
   "calibri bold":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/nunito-sans/700Bold/NunitoSans_700Bold.ttf",
+    FONT_BASE + "NunitoSans_700Bold.ttf",
   "calibri italic":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/nunito-sans/400Regular_Italic/NunitoSans_400Regular_Italic.ttf",
+    FONT_BASE + "NunitoSans_400Regular_Italic.ttf",
 
   // Cambria → Lora (serif de lectura, misma categoría)
   cambria:
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/lora/400Regular/Lora_400Regular.ttf",
+    FONT_BASE + "Lora_400Regular.ttf",
   "cambria bold":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/lora/700Bold/Lora_700Bold.ttf",
+    FONT_BASE + "Lora_700Bold.ttf",
   "cambria math":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/lora/400Regular/Lora_400Regular.ttf",
+    FONT_BASE + "Lora_400Regular.ttf",
 
   // Palatino Linotype / Book Antiqua → EB Garamond (serif clásico equivalente)
   "palatino linotype":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/eb-garamond/400Regular/EBGaramond_400Regular.ttf",
+    FONT_BASE + "EBGaramond_400Regular.ttf",
   "palatino linotype bold":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/eb-garamond/700Bold/EBGaramond_700Bold.ttf",
+    FONT_BASE + "EBGaramond_700Bold.ttf",
   "book antiqua":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/eb-garamond/400Regular/EBGaramond_400Regular.ttf",
+    FONT_BASE + "EBGaramond_400Regular.ttf",
 
   // Century Gothic → Comfortaa (geométrica sans, proporciones anchas similares)
   "century gothic":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/comfortaa/400Regular/Comfortaa_400Regular.ttf",
+    FONT_BASE + "Comfortaa_400Regular.ttf",
   "century gothic bold":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/comfortaa/700Bold/Comfortaa_700Bold.ttf",
+    FONT_BASE + "Comfortaa_700Bold.ttf",
 
   // Lucida → Ubuntu / Cousine según variante
   "lucida sans":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/ubuntu/400Regular/Ubuntu_400Regular.ttf",
+    FONT_BASE + "Ubuntu_400Regular.ttf",
   "lucida sans unicode":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/ubuntu/400Regular/Ubuntu_400Regular.ttf",
+    FONT_BASE + "Ubuntu_400Regular.ttf",
   "lucida console":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/cousine/400Regular/Cousine_400Regular.ttf",
+    FONT_BASE + "Cousine_400Regular.ttf",
   "lucida bright":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/lora/400Regular/Lora_400Regular.ttf",
+    FONT_BASE + "Lora_400Regular.ttf",
 
   // MS Gothic / MS PGothic / MS Mincho → Noto Sans
   // (en subs de anime traducidos el texto es latino, solo importa el fallback glyph)
   "ms gothic":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf",
+    FONT_BASE + "NotoSans_400Regular.ttf",
   "ms pgothic":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf",
+    FONT_BASE + "NotoSans_400Regular.ttf",
   "ms mincho":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf",
+    FONT_BASE + "NotoSans_400Regular.ttf",
   "ms ui gothic":
-    "https://cdn.jsdelivr.net/npm/@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf",
+    FONT_BASE + "NotoSans_400Regular.ttf",
 };
 
 let shared;
@@ -2566,7 +2569,7 @@ if (grayscale) {
     }
 
     const FALLBACK_URL =
-      "https://cdn.jsdelivr.net/npm/@expo-google-fonts/arimo/400Regular/Arimo_400Regular.ttf";
+      FONT_BASE + "Arimo_400Regular.ttf";
     for (const genericName of ["arial", "sans-serif", "helvetica", "default"]) {
       if (!availableFonts[genericName]) {
         availableFonts[genericName] = FALLBACK_URL;
