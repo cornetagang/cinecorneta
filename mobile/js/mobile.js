@@ -33,7 +33,7 @@
 
   // ---------- Marca de "estoy en la app" (para CSS) ----------
   document.documentElement.classList.add("is-app", "is-app-" + Mobile.platform);
-  
+
   // ---------- Ajustes visuales solo para la app ----------
   var appStyle = document.createElement("style");
   appStyle.textContent =
