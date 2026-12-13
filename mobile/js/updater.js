@@ -123,8 +123,10 @@
             b.show("Aplicando…", []);
             return Updater.set({ id: bundle.id }); // recarga la app con la versión nueva
           })
-          .catch(function () {
-            b.show("No se pudo actualizar. Se intentará de nuevo al abrir la app.", [
+          .catch(function (err) {
+            // Se muestra el motivo real para poder diagnosticar
+            var why = (err && (err.message || err.errorMessage || err.code)) || String(err || "desconocido");
+            b.show("No se pudo actualizar (" + why + "). Se intentará de nuevo al abrir la app.", [
               { label: "Cerrar", onClick: function () { b.hide(); } },
             ]);
           });
