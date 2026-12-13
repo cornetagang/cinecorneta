@@ -52,6 +52,9 @@ jobs:
           if [ ! -d android ]; then npx cap add android; fi
           npx cap sync android
 
+      - name: Generar íconos de la app
+        run: node scripts/make-icons.mjs
+
       - name: Definir versión
         id: ver
         run: |
