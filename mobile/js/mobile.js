@@ -106,6 +106,38 @@
     } catch (e) {}
   }
 
+  // ---------- Login con Google (selector de cuentas nativo) ----------
+  // ID de cliente WEB de Firebase: Authentication → Método de acceso → Google →
+  // "Configuración del SDK web" → ID de cliente web. Es un dato público, no un secreto.
+  var GOOGLE_WEB_CLIENT_ID = "404306744690-hhuuhcpcvaolcekk7apc1p1ckfp5r6vk.apps.googleusercontent.com";
+  var SocialLogin = plugin("SocialLogin");
+  var socialReady = false;
+
+  // Devuelve (en una promesa) el idToken de Google. google-auth.js lo cambia por
+  // una credencial de Firebase.
+  Mobile.googleSignIn = function () {
+    if (!SocialLogin) {
+      return Promise.reject(new Error("Esta versión de la app no trae el login de Google. Instala la última."));
+    }
+    if (/^PON_AQUI/.test(GOOGLE_WEB_CLIENT_ID)) {
+      return Promise.reject(new Error("Falta poner el ID de cliente web de Google en mobile.js."));
+    }
+    var ready = socialReady
+      ? Promise.resolve()
+      : SocialLogin.initialize({ google: { webClientId: GOOGLE_WEB_CLIENT_ID } }).then(function () {
+          socialReady = true;
+        });
+    return ready
+      .then(function () {
+        return SocialLogin.login({ provider: "google", options: { scopes: ["email", "profile"] } });
+      })
+      .then(function (res) {
+        var token = res && res.result && res.result.idToken;
+        if (!token) throw new Error("Google no devolvió el token de acceso.");
+        return token;
+      });
+  };
+
   // ---------- Conexión ----------
   function setOnline(on) {
     Mobile.online = on;
