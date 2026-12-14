@@ -55,6 +55,9 @@ jobs:
       - name: Generar íconos de la app
         run: node scripts/make-icons.mjs
 
+      - name: Ajustar tema de Android (notch y fondo)
+        run: node scripts/patch-android.mjs
+
       - name: Definir versión
         id: ver
         run: |
