@@ -53,6 +53,14 @@
   // Google bloquea el login (error 403 disallowed_useragent) dentro de estos navegadores integrados
   const isInAppBrowser = () => /FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|TikTok|musical_ly|Snapchat|Twitter|; wv\)/i.test(UA);
   const IN_APP_MSG = "Google no permite iniciar sesión desde este navegador integrado. Abre el sitio en Chrome o Safari e intenta de nuevo.";
+  // Dentro de la app (Capacitor) el login usa el selector de cuentas nativo de Android:
+  // mobile/js/mobile.js expone CineMobile.googleSignIn(), que devuelve el idToken de Google.
+  const isNativeApp = () =>
+    !!(window.CineMobile && window.CineMobile.isNative && typeof window.CineMobile.googleSignIn === "function");
+  const nativeCredential = async () => {
+    const idToken = await window.CineMobile.googleSignIn();
+    return window.firebase.auth.GoogleAuthProvider.credential(idToken);
+  };
   // Errores del popup en los que conviene reintentar con redirección
   const POPUP_FALLBACK = [
     "auth/popup-blocked",
@@ -134,6 +142,11 @@
   const reloadSoon = () => setTimeout(() => location.reload(), 150);
 
   function errMsg(e) {
+    if (isNativeApp() && e && !e.code) {
+      const m = String(e.message || e);
+      if (/cancel|dismiss|closed/i.test(m)) return ""; // el usuario cerró el selector de cuentas
+      return "Google (app): " + m;
+    }
     switch (e && e.code) {
       case "auth/cancelled-popup-request":
         return "";
@@ -360,15 +373,20 @@ html.gauth-lock,html.gauth-lock body{overflow:hidden}
 
   async function signInWithGoogle(msgEl, btn) {
     setMsg(msgEl, "");
-    if (isInAppBrowser()) { setMsg(msgEl, IN_APP_MSG); return; }
+    if (!isNativeApp() && isInAppBrowser()) { setMsg(msgEl, IN_APP_MSG); return; }
     if (btn) btn.disabled = true;
     suppressBackup = true;
     try {
-      if (MOBILE_USE_REDIRECT && isMobile()) {
-        await startRedirect("signin");
-        return; // la página se va a Google y vuelve; el resultado lo procesa getRedirectResult()
+      let res;
+      if (isNativeApp()) {
+        res = await auth.signInWithCredential(await nativeCredential());
+      } else {
+        if (MOBILE_USE_REDIRECT && isMobile()) {
+          await startRedirect("signin");
+          return; // la página se va a Google y vuelve; el resultado lo procesa getRedirectResult()
+        }
+        res = await auth.signInWithPopup(newProvider());
       }
-      const res = await auth.signInWithPopup(newProvider());
       if (typeof window.closeMobileDrawer === "function") { try { window.closeMobileDrawer(); } catch (_) {} }
       if (await restoreAfterGoogle(res.user)) reloadSoon(); // devuelve el nombre y la foto de la cuenta original
     } catch (e) {
@@ -494,10 +512,14 @@ html.gauth-lock,html.gauth-lock body{overflow:hidden}
     if (b.dataset.mode === "link") {
       const before = { displayName: user.displayName, photoURL: user.photoURL };
       suppressBackup = true;
-      if (isInAppBrowser()) { toast(IN_APP_MSG); suppressBackup = false; return; }
+      if (!isNativeApp() && isInAppBrowser()) { toast(IN_APP_MSG); suppressBackup = false; return; }
       try {
-        if (MOBILE_USE_REDIRECT && isMobile()) { await startRedirect("link"); return; }
-        await user.linkWithPopup(newProvider());
+        if (isNativeApp()) {
+          await user.linkWithCredential(await nativeCredential());
+        } else {
+          if (MOBILE_USE_REDIRECT && isMobile()) { await startRedirect("link"); return; }
+          await user.linkWithPopup(newProvider());
+        }
         const restored = await applyProfile(user, before);
         // La cuenta ya tenía apodo propio (displayName): se deja registrado para que nunca se lo vuelvan a pedir
         try {
