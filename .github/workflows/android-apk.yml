@@ -76,7 +76,9 @@ jobs:
         if: env.KEYSTORE_BASE64 != ''
         working-directory: mobile/android
         run: |
-          ./gradlew assembleRelease --no-daemon
+          # Maven Central a veces responde 429 (demasiadas peticiones) a los servidores de GitHub: se reintenta
+          retry() { for i in 1 2 3; do "$@" && return 0; echo "Intento $i falló; espero 60 s y reintento..."; sleep 60; done; return 1; }
+          retry ./gradlew assembleRelease --no-daemon
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$BT/zipalign" -p -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
@@ -91,7 +93,8 @@ jobs:
         if: env.KEYSTORE_BASE64 == ''
         working-directory: mobile/android
         run: |
-          ./gradlew assembleDebug --no-daemon
+          retry() { for i in 1 2 3; do "$@" && return 0; echo "Intento $i falló; espero 60 s y reintento..."; sleep 60; done; return 1; }
+          retry ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/CineCorneta.apk"
 
       - name: Guardar APK como artefacto
