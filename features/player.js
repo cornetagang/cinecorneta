@@ -6477,6 +6477,14 @@ function openEpisode(seriesId, season, newEpisodeIndex) {
     const triggerSpan = langWrapper.querySelector(".cc-lang-trigger span");
     const options = langWrapper.querySelectorAll(".cc-lang-option");
 
+    // Solo ofrecer los audios que ESTE episodio realmente tiene; si queda
+    // uno solo (ej: el latino aún no sale), se oculta el selector.
+    const _epLangs = getLangTracks(episode).map((t) => t.lang);
+    options.forEach((opt) => {
+      opt.style.display = _epLangs.includes(opt.dataset.lang) ? "" : "none";
+    });
+    langWrapper.style.display = _epLangs.length > 1 ? "inline-block" : "none";
+
     options.forEach((opt) => {
       if (opt.dataset.lang === lang) {
         opt.style.background = "var(--accent-color)";
@@ -7511,13 +7519,20 @@ function _fillSpPsPanel(seriesId, activeSeasonKey, activeEpIndex, lang) {
     }
   }
 
+  // ── Selectores de idioma ────────────────────────────────────────────
+  // Se (re)dibujan según las pistas de ESE episodio: si solo tiene un audio
+  // (ej: el latino aún no sale) no se muestra selector. Se vuelve a llamar
+  // cada vez que se cambia de capítulo desde la lista.
+  const _renderLangSelectors = (epForLang, lang) => {
+    // Limpia los listeners globales de la render anterior (evita acumularlos)
+    if (window._spLangMenuCtrl) window._spLangMenuCtrl.abort();
+    window._spLangMenuCtrl = new AbortController();
+    const _sig = { signal: window._spLangMenuCtrl.signal };
+
   // ── Selector de idioma (cc-custom-lang-wrapper, igual que renderEpisodePlayer) ──
   const langContainer = document.getElementById("sp-ps-inline-lang");
   if (langContainer) {
-    const activeEpForLang = (episodesData[activeSeasonKey] || [])[
-      activeEpIndex
-    ];
-    const tracks = activeEpForLang ? getLangTracks(activeEpForLang) : [];
+    const tracks = epForLang ? getLangTracks(epForLang) : [];
 
     if (tracks.length > 1) {
       const currentLabel =
@@ -7581,11 +7596,15 @@ function _fillSpPsPanel(seriesId, activeSeasonKey, activeEpIndex, lang) {
         const chev = trigger.querySelector("i:last-child");
         if (chev) chev.style.transform = isOpen ? "" : "rotate(180deg)";
       });
-      document.addEventListener("click", () => {
-        menu.style.display = "none";
-        const chev = trigger.querySelector("i:last-child");
-        if (chev) chev.style.transform = "";
-      });
+      document.addEventListener(
+        "click",
+        () => {
+          menu.style.display = "none";
+          const chev = trigger.querySelector("i:last-child");
+          if (chev) chev.style.transform = "";
+        },
+        _sig,
+      );
 
       langContainer.querySelectorAll(".cc-lang-option").forEach((opt) => {
         opt.addEventListener("click", (e) => {
@@ -7627,10 +7646,7 @@ function _fillSpPsPanel(seriesId, activeSeasonKey, activeEpIndex, lang) {
     "sp-ps-inline-lang-desktop",
   );
   if (langContainerDesktop) {
-    const activeEpForLangD = (episodesData[activeSeasonKey] || [])[
-      activeEpIndex
-    ];
-    const tracksD = activeEpForLangD ? getLangTracks(activeEpForLangD) : [];
+    const tracksD = epForLang ? getLangTracks(epForLang) : [];
 
     if (tracksD.length > 1) {
       const currentLabelD =
@@ -7669,9 +7685,13 @@ function _fillSpPsPanel(seriesId, activeSeasonKey, activeEpIndex, lang) {
         menuD.style.display =
           menuD.style.display === "block" ? "none" : "block";
       });
-      document.addEventListener("click", () => {
-        menuD.style.display = "none";
-      });
+      document.addEventListener(
+        "click",
+        () => {
+          menuD.style.display = "none";
+        },
+        _sig,
+      );
 
       langContainerDesktop
         .querySelectorAll(".cc-lang-option")
@@ -7700,6 +7720,12 @@ function _fillSpPsPanel(seriesId, activeSeasonKey, activeEpIndex, lang) {
       langContainerDesktop.style.display = "none";
     }
   }
+
+  };
+  _renderLangSelectors(
+    (episodesData[activeSeasonKey] || [])[activeEpIndex],
+    lang,
+  );
 
   // ── Episodios ───────────────────────────────────────────────────────
   const listContainer = document.getElementById("sp-ps-episode-list");
@@ -7796,6 +7822,8 @@ function _fillSpPsPanel(seriesId, activeSeasonKey, activeEpIndex, lang) {
           track?.lang || lang,
         );
       _updateSpPsInfo(ep, activeSeasonKey, seriesId, track?.label || "", idx);
+      // El selector depende de los audios de ESTE capítulo
+      _renderLangSelectors(ep, track?.lang || lang);
       item.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
 
