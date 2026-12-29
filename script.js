@@ -392,6 +392,39 @@ function slugify(texto) {
     .replace(/^-+|-+$/g, "");
 }
 
+// Series con el mismo nombre o el mismo enlace (ej. JoJo 2012 y el OVA de 1993):
+// se distinguen con el año y, si el año también coincide o falta, con el ID.
+function distinguishDuplicateSeries(series) {
+  const entries = Object.entries(series || {}).filter(([, s]) => s && typeof s === "object");
+
+  // Devuelve un Map id -> sufijo, solo para las que están repetidas
+  const suffixes = (keyOf) => {
+    const groups = {};
+    for (const [id, s] of entries) (groups[keyOf(id, s)] ||= []).push([id, s]);
+    const result = new Map();
+    for (const group of Object.values(groups)) {
+      if (group.length < 2) continue;
+      for (const [id, s] of group) {
+        const year = String(s.year || "");
+        const unique = year && group.filter(([, o]) => String(o.year || "") === year).length === 1;
+        result.set(id, unique ? year : id);
+      }
+    }
+    return result;
+  };
+
+  // baseTitle guarda el nombre original para no repetir el sufijo al recargar
+  for (const [, s] of entries) s.baseTitle ??= s.title || "";
+  const titles = suffixes((id, s) => slugify(s.baseTitle) || id);
+  const links = suffixes((id, s) => slugify(s.secondTitle || id));
+
+  for (const [id, s] of entries) {
+    s.title = titles.has(id) ? `${s.baseTitle} (${titles.get(id)})` : s.baseTitle;
+    const base = slugify(s.secondTitle || id);
+    s.linkSlug = links.has(id) ? `${base}-${slugify(links.get(id))}` : base;
+  }
+}
+
 // tipo: "pelicula" | "serie" | "universo"
 function buildDeepLinkHash(id, tipo) {
   return `#${tipo}/${slugify(id)}`;
@@ -440,6 +473,13 @@ function resolveIdFromSlug(slug, tipo) {
     tipo === "pelicula"
       ? appState.content.movies
       : appState.content.series;
+
+  if (tipo === "serie") {
+    const exacta = Object.keys(coleccionSuelta || {}).find(
+      (key) => coleccionSuelta[key]?.linkSlug === slug,
+    );
+    if (exacta) return exacta;
+  }
 
   // Pelis: el id ES el título original (ej. "Cars"). Series: el id es
   // un slug interno (ej. "mandarinas"), asi que comparamos por secondTitle.
@@ -1401,6 +1441,7 @@ async function fetchInitialDataWithCache() {
 
     appState.content.movies = data.allMovies || {};
     appState.content.series = data.series || {};
+    distinguishDuplicateSeries(appState.content.series);
     appState.content.seriesEpisodes = data.episodes || {};
     appState.content.seasonPosters = data.posters || {};
 
@@ -9322,7 +9363,7 @@ async function openSeriesDetailView(id) {
     }
 
     // ── Actualizar URL para deep-linking ───────────────────────
-    setDeepLinkHash(data.secondTitle || id, "serie");
+    setDeepLinkHash(data.linkSlug || data.secondTitle || id, "serie");
   } catch (e) {
     console.error("Error abriendo detalle de serie:", e);
     if (window.logError) window.logError(e, "Open Series Detail View");
