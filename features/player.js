@@ -2688,6 +2688,7 @@ if (grayscale) {
   //     buffering nativo, que es justo lo que rompía la reproducción en 3G).
   //   - reproduciendo + 4g / wifi / sin API → prefetch ligero permitido.
   _startPreFetch(url, contentLength, art) {
+    return; // PRUEBA: sin descargas extra, para que no compitan con el <video>
     const conn =
       navigator.connection ||
       navigator.mozConnection ||
