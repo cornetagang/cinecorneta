@@ -5365,7 +5365,7 @@ export async function renderEpisodePlayer(
           .replace(/[^a-z0-9\s]/g, "");
       const rawAltTitle = seriesInfo.secondTitle || seriesId;
       const originalTitle =
-        rawAltTitle && normStr(rawAltTitle) !== normStr(seriesInfo.title || "")
+        rawAltTitle && normStr(rawAltTitle) !== normStr(seriesInfo.baseTitle || seriesInfo.title || "")
           ? rawAltTitle
           : null;
 
@@ -7043,7 +7043,7 @@ export async function playSeriesInDetailView(seriesId) {
         .replace(/[^a-z0-9\s]/g, "");
     const _rawSecond = seriesData.secondTitle || "";
     const _origTitle =
-      _rawSecond && _normStr(_rawSecond) !== _normStr(seriesData.title || "")
+      _rawSecond && _normStr(_rawSecond) !== _normStr(seriesData.baseTitle || seriesData.title || "")
         ? _rawSecond
         : "";
     let _genresVal = "";
